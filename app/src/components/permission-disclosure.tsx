@@ -80,8 +80,8 @@ export function PermissionDisclosureModal() {
       // 1. Request Foreground Location
       const fg = await Location.requestForegroundPermissionsAsync().catch(() => null);
 
-      // 2. Request Background Location (for care assistants and Android visit tracking)
-      if (fg?.granted) {
+      // 2. iOS only: "Always" for care assistant trips. Android never requests background location.
+      if (fg?.granted && Platform.OS === 'ios') {
         try {
           const bgStatus = await Location.getBackgroundPermissionsAsync().catch(() => null);
           if (!bgStatus?.granted && bgStatus?.canAskAgain) {
@@ -141,14 +141,14 @@ export function PermissionDisclosureModal() {
                     Live Visit & Journey Location Tracking
                   </T>
                   <T weight="semibold" style={{ fontSize: 12, color: C.brand, marginTop: 1 }}>
-                    Foreground & Background Location
+                    Location while you use the app or a trip is active
                   </T>
                 </View>
               </View>
 
               <View style={styles.prominentBox}>
                 <T weight="semibold" style={styles.prominentText}>
-                  Care Elders India collects location data during care assistant visits to verify travel and arrival at the elderly parent’s home, and to provide real-time updates to families, even when the app is closed or not in use.
+                  Care Elders India collects location data during care assistant visits to verify travel and arrival at the elderly parent’s home, and to provide real-time updates to families. Sharing runs only during an active trip, with a visible notification.
                 </T>
               </View>
 

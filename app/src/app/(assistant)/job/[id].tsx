@@ -33,7 +33,7 @@ export default function JobScreen() {
       return { r, m };
     },
     {
-      success: (x) => (x.m === 'background' ? 'Trip started. Location is shared even if you close the app.' : x.m === 'foreground' ? 'Trip started. Keep the app open, or allow location "all the time".' : 'Trip started. Turn on location so the family can follow.'),
+      success: (x) => (x.m === 'background' ? 'Trip started. Location is shared until you tap “I’ve arrived”.' : x.m === 'foreground' ? 'Trip started. Keep the app open while travelling.' : 'Trip started. Turn on location so the family can follow.'),
       invalidate: inv,
     }
   );
@@ -54,7 +54,7 @@ export default function JobScreen() {
     }
     await stopTracking();
     return startTracking(id, q.data?.patient.name);
-  }, { success: (m) => (m === 'background' ? 'Now sharing even when the app is closed' : 'In Settings, set Location to "Allow all the time"') });
+  }, { success: (m) => (m === 'background' ? 'Now sharing in the background' : 'In Settings, set Location to "Allow all the time"') });
   const start = useAction(() => api.post(`/assistant/jobs/${id}/start-visit`), { invalidate: inv, onDone: () => router.push(`/visit/${id}`) });
   const noShow = useAction(() => api.post(`/assistant/jobs/${id}/no-show`, { reason: reason.trim() }), { success: 'Reported to the care team', invalidate: inv, onDone: () => setSheet(null) });
 
@@ -107,12 +107,12 @@ export default function JobScreen() {
 
       {mode === 'background' && (
         <View style={{ marginTop: S.md }}>
-          <Notice tone="brand" icon="radio" title="Sharing your location" body={`Works with the app closed${isAndroid ? ' (keep the Care Elders India notification)' : ''}. Stops when you tap “I've arrived”.`} action={isAndroid ? <Button title="Battery settings" variant="ghost" size="md" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} onPress={openAppSettings} /> : undefined} />
+          <Notice tone="brand" icon="radio" title="Sharing your location" body={`Keeps sharing while you use other apps or lock the phone${isAndroid ? ' (keep the Care Elders India notification)' : ''}. Stops when you tap “I've arrived”.`} action={isAndroid ? <Button title="Battery settings" variant="ghost" size="md" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} onPress={openAppSettings} /> : undefined} />
         </View>
       )}
       {mode === 'foreground' && (
         <View style={{ marginTop: S.md }}>
-          <Notice tone="warn" icon="phone-portrait-outline" title="Sharing only while the app is open" body='Allow location "All the time" so the family can follow you with the app closed.' action={<Button title="Allow all the time" size="md" style={{ marginTop: S.sm, alignSelf: 'flex-start', paddingHorizontal: S.xl }} loading={upgrade.isPending} onPress={() => upgrade.mutate()} />} />
+          <Notice tone="warn" icon="phone-portrait-outline" title="Sharing only while the app is open" body={isAndroid ? 'Keep Care Elders India open so the family can follow you.' : 'Allow location "Always" so the family can follow you with the app in the background.'} action={isAndroid ? <Button title="Restart sharing" size="md" style={{ marginTop: S.sm, alignSelf: 'flex-start', paddingHorizontal: S.xl }} loading={resume.isPending} onPress={() => resume.mutate()} /> : <Button title="Allow Always" size="md" style={{ marginTop: S.sm, alignSelf: 'flex-start', paddingHorizontal: S.xl }} loading={upgrade.isPending} onPress={() => upgrade.mutate()} />} />
         </View>
       )}
       {!mode && j.status === 'ON_THE_WAY' && (

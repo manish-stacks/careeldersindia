@@ -5,7 +5,7 @@ const googleMapsKey = process.env.GOOGLE_MAPS_ANDROID_KEY;
 // Universal / App Links host — must serve /.well-known/apple-app-site-association and assetlinks.json
 const linkHost = process.env.EXPO_PUBLIC_APP_LINK_HOST || 'careeldersindia.com';
 const tripReason =
-  'Care Elders India collects location data during care assistant visits to verify travel and arrival at the elderly parent’s home, and to provide real-time updates to families, even when the app is closed or not in use.';
+  'Care Elders India collects location data during care assistant visits to verify travel and arrival at the elderly parent’s home, and to provide real-time updates to families. Location is shared only after you tap “Start travel” and stops when you tap “I’ve arrived”; while sharing, a notification stays visible.';
 
 let hasGoogleServicesAndroid = false;
 let hasGoogleServicesIos = false;
@@ -57,7 +57,6 @@ const config: ExpoConfig = {
     permissions: [
       'ACCESS_FINE_LOCATION',
       'ACCESS_COARSE_LOCATION',
-      'ACCESS_BACKGROUND_LOCATION',
       'FOREGROUND_SERVICE',
       'FOREGROUND_SERVICE_LOCATION',
       'CAMERA',
@@ -87,7 +86,9 @@ const config: ExpoConfig = {
         locationWhenInUsePermission: tripReason,
         locationAlwaysAndWhenInUsePermission: tripReason,
         isIosBackgroundLocationEnabled: true,
-        isAndroidBackgroundLocationEnabled: true,
+        // Google Play: no ACCESS_BACKGROUND_LOCATION. Android trip sharing uses a user-started
+        // location foreground service (with a persistent notification) instead.
+        isAndroidBackgroundLocationEnabled: false,
         isAndroidForegroundServiceEnabled: true,
       },
     ],

@@ -28,21 +28,21 @@ Demo logins (after `npm run seed:reset` in backend):
 | Push notifications (incl. admin "open screen" taps) | ❌ (Android throws since SDK 55) | ✅ needs `google-services.json` (Android) + APNs key in Firebase (iOS) |
 | Trip location with app open | ✅ | ✅ |
 | Trip location in background / screen locked | ⚠️ unreliable | ✅ |
-| Trip location after swiping the app away from Recents | ❌ | ✅ Android (foreground service, `killServiceOnDestroy: false`). iOS: Apple stops location for force-quit apps; the server detects the gap and pushes "Tap to resume" |
+| Trip location after swiping the app away from Recents | ❌ | ⚠️ Android: foreground service may continue (`killServiceOnDestroy: false`) but is not guaranteed; no background-location permission is used. iOS: Apple stops location for force-quit apps; the server detects the gap and pushes "Tap to resume" |
 | Universal / App Links (`https://<host>/app/...`) | ❌ | ✅ once `/.well-known` files are served on the host |
 
 Development build: `npx eas-cli@latest build --profile development --platform android` (profiles in `eas.json`).
 
 ## Background trip location
 
-1. Assistant taps **Start travel** → app asks for location, then **Allow all the time** (Android 11+ opens Settings).
+1. Assistant taps **Start travel** → app asks for location (while-in-use). iOS additionally asks for **Always**. Android never requests background location (Google Play policy).
 2. App requests a **trip token** (`POST /assistant/jobs/:id/trip-token`): valid for one booking, 12 h, rejected by every other API route.
 3. `expo-location` background task (`src/lib/background-location.ts`, registered in `index.js` so it runs headless) posts batches to `POST /trip/locations` with `X-Trip-Token`. Offline fixes are queued (last 14 min) and sent with the next fix.
-4. Android shows a persistent notification "Sharing your location with the family" — the foreground service keeps running after the app is closed or swiped away.
+4. Android shows a persistent notification "Sharing your location with the family" — a location foreground service, started while the app is visible, keeps sharing while the phone is locked or other apps are used. Swiping the app away may stop it; the server watchdog nudges the assistant to resume.
 5. Stops when the assistant taps **I've arrived**, completes the visit, or the server answers `410 TRIP_ENDED` (trip over/cancelled) or the token expires.
 6. On every launch the app re-attaches to a running trip or restarts it for an `ON_THE_WAY` job (only if permission is already granted).
 7. Server watchdog (every 2 min): on the way but no fix for 5 min → push to the assistant "Location sharing paused — tap to resume" (opens the job, which restarts sharing); 15 min → alert to admins.
-8. If only "While using the app" is granted, sharing falls back to foreground-only and the job screen offers **Allow all the time**. Android battery savers (Xiaomi, Oppo, Vivo…) can still kill services — the job screen links to battery settings.
+8. On iOS, if only "While using the app" is granted, sharing falls back to foreground-only and the job screen offers **Allow Always**. Android battery savers (Xiaomi, Oppo, Vivo…) can still kill services — the job screen links to battery settings.
 
 ## Deep links & notification screens
 

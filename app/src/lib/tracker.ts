@@ -7,9 +7,10 @@ import { showPermissionDisclosure } from '@/components/permission-disclosure';
 
 /**
  * Trip sharing for assistants.
- *  mode "background": OS task + Android foreground service → works with the app closed / swiped away (Android)
- *                     and while backgrounded or locked (iOS; iOS stops if the user force-quits — server nudges them).
- *  mode "foreground": fallback when "Allow all the time" isn't granted (or in Expo Go): shares while the app is open.
+ *  mode "background": OS task + Android foreground service (no background-location permission; must be started
+ *                     while the app is visible) and while backgrounded or locked (iOS "Always"; iOS stops if the
+ *                     user force-quits — server nudges them).
+ *  mode "foreground": fallback when the OS task can't start (iOS without "Always", or Expo Go): shares while the app is open.
  */
 export type Mode = 'background' | 'foreground' | null;
 
@@ -35,9 +36,13 @@ export async function ensureLocationPermission() {
   return (await Location.requestForegroundPermissionsAsync()).granted;
 }
 
-/** "Allow all the time" — on Android 11+ this opens the settings page. */
+/**
+ * iOS only: "Always" permission. Android never asks for background location (Google Play policy) —
+ * trip sharing there runs as a foreground service on the normal while-in-use permission.
+ */
 export async function ensureBackgroundPermission() {
   if (!(await ensureLocationPermission())) return false;
+  if (Platform.OS !== 'ios') return true;
   const bg = await Location.getBackgroundPermissionsAsync();
   if (bg.granted) return true;
   if (!bg.canAskAgain) return false;
@@ -45,7 +50,8 @@ export async function ensureBackgroundPermission() {
   return (await Location.requestBackgroundPermissionsAsync()).granted;
 }
 
-export const backgroundPermissionGranted = async () => (await Location.getBackgroundPermissionsAsync()).granted;
+export const backgroundPermissionGranted = async () =>
+  Platform.OS === 'ios' ? (await Location.getBackgroundPermissionsAsync()).granted : (await Location.getForegroundPermissionsAsync()).granted;
 export const openAppSettings = () => Linking.openSettings();
 
 async function tripToken(bookingId: string, patientName?: string) {
